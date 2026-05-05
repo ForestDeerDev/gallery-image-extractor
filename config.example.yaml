@@ -1,0 +1,70 @@
+# 摄影网站爬虫配置文件示例
+# 复制此文件为 config.yaml 并根据需要修改配置
+
+# 网站配置列表
+sites:
+  # 示例：摄影网站配置
+  - name: "example_photography"
+    base_url: "https://example-photography.com/"
+    photographer: "Example Photographer"
+    download_folder: "example_galleries"
+    description: "Example Photography - 摄影作品展示"
+
+# 当前使用的站点（必须是 sites 中定义的 name）
+current_site: "anadias"
+
+# 全局设置
+global:
+  # 爬虫配置
+  max_scroll_rounds: 15          # 最大滚动轮次
+  request_timeout: 30            # 请求超时时间（秒）
+  download_timeout: 60          # 下载超时时间（秒）
+  scroll_delay: 2                # 滚动延迟（秒）
+  load_more_delay: 3             # 加载更多按钮点击后延迟（秒）
+  
+  # 请求头配置
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
+  
+  # 图片过滤配置
+  invalid_image_keywords:
+    - "logo"
+    - "icon"
+    - "avatar"
+    - "thumb"
+    - "thumbnail"
+    - "crop"
+  
+  # 排除的链接关键词
+  excluded_link_keywords:
+    - "#"
+    - "javascript:"
+    - "facebook"
+    - "instagram"
+    - "twitter"
+    - ".mp4"
+    - ".mov"
+    - ".webm"
+    - "video"
+    - "mailto:"
+  
+  # 支持的图片格式
+  supported_image_extensions:
+    - ".jpg"
+    - ".jpeg"
+    - ".png"
+    - ".webp"
+  
+  # 下载配置
+  max_filename_length: 255       # 最大文件名长度
+  
+  # 日志配置
+  log_level: "INFO"              # 日志级别: DEBUG, INFO, WARNING, ERROR
+  log_format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+# 文件路径配置（可选，留空将使用默认路径）
+paths:
+  # 数据目录（存储链接文件等）
+  data_dir: ""
+  
+  # 下载目录（存储下载的图片）
+  downloads_dir: ""
