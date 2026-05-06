@@ -134,15 +134,54 @@ class GalleryCrawler:
                     page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
                     time.sleep(self.config.SCROLL_DELAY)
                     
-                    # 尝试点击"Load More"按钮
+                    # 智能按钮处理逻辑
                     try:
-                        load_more = page.locator("text=Load More")
-                        if load_more.count() > 0:
-                            load_more.first.click()
-                            self.logger.info("点击了 Load More 按钮")
-                            time.sleep(self.config.LOAD_MORE_DELAY)
+                        max_wait_time = 30  # 最大等待30秒
+                        wait_interval = 1   # 每秒检查一次
+                        waited_time = 0
+                        
+                        while waited_time < max_wait_time:
+                            # 检查页面上的按钮状态
+                            load_more_btn = page.locator("text=LOAD MORE")
+                            loading_btn = page.locator("text=LOADING")
+                            
+                            load_more_count = load_more_btn.count()
+                            loading_count = loading_btn.count()
+                            
+                            self.logger.info(f"按钮状态 - LOAD MORE: {load_more_count}, LOADING: {loading_count}")
+                            
+                            if loading_count > 0:
+                                # 正在加载中，等待
+                                self.logger.info("内容正在加载中，等待...")
+                                time.sleep(wait_interval)
+                                waited_time += wait_interval
+                                continue
+                            elif load_more_count > 0:
+                                # 有LOAD MORE按钮，点击它
+                                try:
+                                    button_text = load_more_btn.first.inner_text()
+                                    self.logger.info(f"找到按钮: '{button_text}'，准备点击")
+                                    
+                                    load_more_btn.first.click()
+                                    self.logger.info("已点击 LOAD MORE 按钮")
+                                    
+                                    # 点击后等待内容加载
+                                    time.sleep(self.config.LOAD_MORE_DELAY)
+                                    break
+                                except Exception as click_e:
+                                    self.logger.error(f"点击按钮失败: {click_e}")
+                                    break
+                            else:
+                                # 既没有LOAD MORE也没有LOADING，说明加载完成
+                                self.logger.info("没有找到LOAD MORE或LOADING按钮，可能已加载完所有内容")
+                                break
+                        
+                        # 如果等待超时，记录日志
+                        if waited_time >= max_wait_time:
+                            self.logger.warning("等待按钮状态超时")
+                            
                     except Exception as e:
-                        self.logger.debug(f"点击 Load More 失败: {e}")
+                        self.logger.error(f"按钮处理过程出错: {e}")
                     
                     # 提取当前页面的链接
                     current_links = self.extract_links(page)
@@ -150,10 +189,15 @@ class GalleryCrawler:
                     
                     self.logger.info(f"发现新链接: {len(new_links)} 个")
                     
-                    # 如果没有新链接，可能已经加载完所有内容
+                    # 如果连续3轮没有新链接，才认为已经加载完所有内容
                     if not new_links:
-                        self.logger.info("没有发现新链接，可能已加载完所有内容")
-                        break
+                        self.no_new_links_count = getattr(self, 'no_new_links_count', 0) + 1
+                        self.logger.info(f"第{self.no_new_links_count}次没有发现新链接")
+                        if self.no_new_links_count >= 3:
+                            self.logger.info("连续3次没有发现新链接，可能已加载完所有内容")
+                            break
+                    else:
+                        self.no_new_links_count = 0  # 重置计数器
                     
                     all_links.update(new_links)
                 
